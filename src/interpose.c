@@ -551,11 +551,14 @@ static void *guest_mmap(uint64_t a, uint64_t n, int prot, int flags, int fd, off
         if ((uintptr_t)p + span > b + len) munmap((void *)(b + len), (uintptr_t)p + span - (b + len));
         return (void *)b;
     }
-    /* a file: an aligned place reserved first, the file mapped over it */
+    /* a file: an aligned place reserved first, the file mapped over it. Only the base is aligned;
+     * the length stays n: a MAP_SHARED mapping longer than the file is EINVAL on Darwin, so
+     * rounding it up to GUEST_PAGE (as for anonymous mappings) fails for a shm or file mapping
+     * whose size is not a multiple of GUEST_PAGE. */
     char *r = mmap((void *)(uintptr_t)a, (size_t)span, PROT_NONE, MAP_PRIVATE | MAP_ANON, -1, 0);
     if (r == MAP_FAILED) return mmap((void *)(uintptr_t)a, (size_t)n, prot, flags, fd, off);
     uintptr_t b = ((uintptr_t)r + GUEST_PAGE - 1) & ~(uintptr_t)(GUEST_PAGE - 1);
-    void *q = mmap((void *)b, (size_t)len, prot, flags | MAP_FIXED, fd, off);
+    void *q = mmap((void *)b, (size_t)n, prot, flags | MAP_FIXED, fd, off);
     if (q == MAP_FAILED) {
         int e = errno;
         munmap(r, (size_t)span);
@@ -563,7 +566,7 @@ static void *guest_mmap(uint64_t a, uint64_t n, int prot, int flags, int fd, off
         return MAP_FAILED;
     }
     if (b > (uintptr_t)r) munmap(r, b - (uintptr_t)r);
-    if ((uintptr_t)r + span > b + len) munmap((void *)(b + len), (uintptr_t)r + span - (b + len));
+    if ((uintptr_t)r + span > b + n) munmap((void *)(b + n), (uintptr_t)r + span - (b + n));
     return q;
 }
 
