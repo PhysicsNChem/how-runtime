@@ -52,6 +52,9 @@ static void make_values(void)
     v[7] = (long)m;                                        // mapped anonymous, not a block
     for (int k = 8; k < 12; k++) v[k] = v[k - 8];          // stack slots
     v[8] = 0x00007e0000000000L;                            // far from every mapping
+    v[9] = (long)0xffffff82ffffff48ULL;                    // non-canonical garbage
+    v[10] = (long)(1ULL << 47);                            // first non-canonical address
+    v[11] = 1L;                                            // all-ones
 }
 
 /* unreadable values no earlier section passed (hao remembers pages whose read
