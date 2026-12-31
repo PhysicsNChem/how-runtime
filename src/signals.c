@@ -1212,6 +1212,8 @@ static bool main_stack_bounds(void)
 
 bool hao_probe_addr_ok(uint64_t a)
 {
+    //Non-canonical addresses are never readable user pointers: route them to the Mach read instead of direct probe
+    if (a >= (1ull << 47)) return false;
     if (!main_stack_bounds()) return false;
     return !(a >= main_stack_lo && a < main_stack_hi);
 }
