@@ -1,6 +1,7 @@
 #!/bin/sh
 # Guest heap blocks among native call arguments and the values that are not
-# blocks (src/blocks.c read_words, the fault-tolerant hao_probe_read8, and
+# blocks, including non-canonical addresses a guarded read must refuse
+# without probing (src/blocks.c read_words, hao_probe_read8 and
 # the mask tracking that keeps it from faulting where SIGSEGV/SIGBUS are
 # blocked: src/signals.c, src/process_identity.c). tests/guest/heapprobe.c's
 # sections run natively (arm64) and under hao with the JIT, --interp, AOT and
