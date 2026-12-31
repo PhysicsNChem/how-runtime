@@ -297,12 +297,10 @@ bool hao_read_guarded(uint64_t a, void *out, size_t n)
 bool hao_probe_read_words(const hao_thread *t, uint64_t a, uint64_t *w, unsigned n)
 {
     bool single_page_word = n == 1 && (a & 4095) <= 4096 - 8;
-    if (!a || ((a & 7) && !single_page_word) || !n || n > UINT32_MAX / 8 || a > UINT64_MAX - 8ull * n){
-        return false;
-    }
-    if (!a || ((a & 7) && !single_page_word) { || !n || n > UINT32_MAX / 8 || a > UINT64_MAX - 8ull * n || a >= (1ull << 47) || 8ull * n > (1ull << 47) - a)
-        return false;
-}
+   if (!a || ((a & 7) && !single_page_word) || !n || n > UINT32_MAX / 8 || a > UINT64_MAX - 8ull * n ||
+        a >= (1ull << 47) || 8ull * n > (1ull << 47) - a) {
+       return false;
+   }
     return read_words(t, a, w, n, RW_SCAN);
 }
 
