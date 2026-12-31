@@ -749,7 +749,7 @@ _hao_sig_resume_ctx:
 
 /*
  * bool hao_probe_read8(uint64_t a, uint64_t *out): the 8 bytes at a into
- * *out (true), or false when reading a faults. The load at
+ * *out (true), or false when reading a faults. A non-canonical address (>=2^47) is rejected without probing. The load at
  * _hao_probe_read8_load is the only instruction here that can fault: on_fault
  * (runtime.c) recognises a SIGSEGV/SIGBUS at exactly that rip and resumes at
  * _hao_probe_read8_fail with nothing else changed (src/blocks.c, the guest
@@ -765,6 +765,9 @@ _hao_sig_resume_ctx:
     .private_extern _hao_probe_read8_fail
     .p2align 4
 _hao_probe_read8:
+   movabsq $0x8000000000000, %rax
+   cmpq  %rax, %rdi
+   jae   _hao_probe_read8_fail
 _hao_probe_read8_load:
     movq  (%rdi), %rax
     movq  %rax, (%rsi)
