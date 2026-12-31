@@ -280,7 +280,10 @@ static bool read_words(const hao_thread *t, uint64_t a, uint64_t *w, unsigned n,
  * An unaligned single word is allowed only wholly within one page. */
 bool hao_read_guarded(uint64_t a, void *out, size_t n)
 {
-    if (!n || a < 4096 || a > UINT64_MAX - n) return false;
+      /* x86_64 canonical user addresses are below 2^47: a sign-extended or
+     otherwise non-canonical value is never a pointer, and must be refused here
+*/
+    if (!n || a < 4096 || a > UINT64_MAX - n || a >= (1ull << 47) || n > (1ull << 47) - a) return false;
     const hao_thread *t = hao_current_peek();
     uint64_t a0 = a & ~7ull, nw = (a + n - a0 + 7) / 8, w[64];
     if (t && nw <= 64 && hao_probe_safe(t)) {
@@ -294,7 +297,12 @@ bool hao_read_guarded(uint64_t a, void *out, size_t n)
 bool hao_probe_read_words(const hao_thread *t, uint64_t a, uint64_t *w, unsigned n)
 {
     bool single_page_word = n == 1 && (a & 4095) <= 4096 - 8;
-    if (!a || ((a & 7) && !single_page_word) || !n || n > UINT32_MAX / 8 || a > UINT64_MAX - 8ull * n) return false;
+    if (!a || ((a & 7) && !single_page_word) || !n || n > UINT32_MAX / 8 || a > UINT64_MAX - 8ull * n){
+        return false;
+    }
+    if (!a || ((a & 7) && !single_page_word) { || !n || n > UINT32_MAX / 8 || a > UINT64_MAX - 8ull * n || a >= (1ull << 47) || 8ull * n > (1ull << 47) - a)
+        return false;
+}
     return read_words(t, a, w, n, RW_SCAN);
 }
 
